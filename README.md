@@ -1,0 +1,40 @@
+# Math Master Coach
+
+A tablet maths coach for a Grade 4 child at École Ronsard in Accra, following **Cambridge Primary Stage 4**. It runs offline in the browser, installs to the home screen, and keeps everything on the device. **There is no AI and nothing is sent online:** Coach Kofi's words all come from rules in `js/coach.js` and `js/skills.js`.
+
+Design: `docs/design.md`. Build plan: `docs/plan.md`.
+
+## What it does
+
+- **First-time check:** five relaxed, untimed questions covering place value, + and −, × and ÷, fractions and a word problem, each followed by "How did you work it out?". The answers set a starting rung on five skill ladders (`js/ladder.js`).
+- **15-minute sessions:**
+  1. Quick review: mistakes first, then skills already secured.
+  2. Worked example, explaining *why* each step works.
+  3. Solve one together, step by step.
+  4. 2–4 on their own.
+  5. One finish question.
+
+  A soft clock skips ahead to Finish at about 11 minutes.
+- **Hints before answers:** a first miss gets praise for what was right plus one hint. A second miss gets a walk-through, then a similar question straight away.
+- **Moving up:** a skill is secured after a Finish question right with no hints and a sound method, on 2 different days.
+- **Grown-ups area (parent PIN):**
+  - session notes (understood / needed help / one thing to practise at home)
+  - a one-week plan after session 1
+  - "What class is doing now" topics
+  - progress and drawings
+  - backup and restore, child PIN, reset
+- **Accra contexts:** Ghana cedis and pesewas, Makola Market, kelewele, sachet water, exercise books, and Ghanaian and international names.
+
+## Run it on this Mac
+
+```bash
+python3 tools/dev_server.py 8771
+```
+
+Open http://localhost:8771. Tests: http://localhost:8771/tests.html. Add `?fast=1` to shrink the session clock to 11 seconds for testing.
+
+## Release
+
+1. Bump `VERSION` in `sw.js`.
+2. Run `python3 tools/make_release.py`.
+3. Upload `release/math-master-coach-site.zip` as described in `INSTALL.md`.

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Math Master Coach tests</title>
+<style>body{font:14px system-ui;margin:20px} .f{color:#c0392b} .p{color:#2e8b57}</style></head>
+<body>
+<h1>Math Master Coach tests</h1>
+<p id="sum">Running tests…</p>
+<ul id="out"></ul>
+<script>
+  window.addEventListener("error", (e) => { const s = document.getElementById("sum"); s.className = "f"; s.textContent = "Test page error: " + e.message + " (" + (e.filename || "").split("/").pop() + ":" + e.lineno + ")"; });
+</script>
+<script type="module">
+  import { report } from "./js/tests/harness.js";
+  const FILES = ["checker", "skills", "ladder", "report", "store", "review"];
+  for (const f of FILES) await import(`./js/tests/${f}.test.js`);
+  report();
+</script>
+</body>
+</html>

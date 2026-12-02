@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Math Master Coach</title>
+  <meta name="description" content="A friendly maths coach for Cambridge Primary Stage 4. Works offline; everything stays on this device.">
+  <meta name="theme-color" content="#1f6f5c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Math Master">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="appbar">
+    <a href="#/" class="brand"><img src="icons/icon-192.png" alt=""> Math Master Coach</a>
+    <span id="streak" class="streak"></span>
+  </header>
+  <main id="main">
+    <div class="card welcome" id="boot">
+      <div class="big">⏳</div>
+      <h1>Getting Math Master Coach ready…</h1>
+      <p class="muted">This only takes a second. If this screen doesn't change, wait a moment and follow the steps that appear.</p>
+    </div>
+  </main>
+  <nav class="tabbar">
+    <a href="#/" data-nav="home"><span>🏠</span>Home</a>
+    <a href="#/mistakes" data-nav="mistakes"><span>🔁</span>My Mistakes</a>
+    <a href="#/badges" data-nav="badges"><span>🏅</span>Badges</a>
+    <a href="#/grown-ups" data-nav="grown"><span>🔒</span>Grown-ups</a>
+  </nav>
+  <noscript>Math Master Coach needs JavaScript turned on.</noscript>
+  <script>
+    // Safety net: if the app can't start or a screen fails, never leave a blank page.
+    // Show the student what to do next, plus details a grown-up can read out.
+    (function () {
+      function show(err, inApp) {
+        var main = document.getElementById("main");
+        if (!main) return;
+        var detail = String((err && (err.stack || err.message)) || err || "The app didn't start.");
+        main.innerHTML =
+          '<div class="card welcome help-card">' +
+          '<div class="big">\u{1F6E0}️</div>' +
+          "<h1>Oops, this screen didn't load</h1>" +
+          "<p>Your progress is safe. Try these steps in order:</p>" +
+          '<ol class="help-steps">' +
+          "<li>Tap <b>Try again</b>.</li>" +
+          (inApp ? "<li>Or tap <b>Go to Home</b> and pick something else.</li>" : "") +
+          "<li>Still stuck? Make sure the tablet is <b>online</b>, then tap <b>Refresh the app</b>. This gets a fresh copy and keeps your progress.</li>" +
+          "<li>If it still doesn't work, show this screen to a grown-up.</li>" +
+          "</ol>" +
+          '<div class="row-btns">' +
+          '<button class="btn primary" data-act="retry">Try again</button>' +
+          (inApp ? '<button class="btn" data-act="home">Go to Home</button>' : "") +
+          '<button class="btn ghost" data-act="refresh">Refresh the app</button>' +
+          "</div>" +
+          '<details class="small muted"><summary>Details for a grown-up</summary><pre class="err"></pre></details>' +
+          "</div>";
+        main.querySelector("pre.err").textContent = detail;
+        main.querySelector('[data-act="retry"]').onclick = function () { location.reload(); };
+        var home = main.querySelector('[data-act="home"]');
+        if (home) home.onclick = function () { location.hash = "#/"; location.reload(); };
+        main.querySelector('[data-act="refresh"]').onclick = function () {
+          // Drops only the offline copy of the app files and asks for the newest app version.
+          // Progress (localStorage) is kept.
+          var jobs = [];
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          if ("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+        };
+      }
+      // Only take over while the "Getting ready" card is still showing, so a working screen is never covered.
+      function stillBooting() { return !window.__mcReady && !!document.getElementById("boot"); }
+      window.__mcHelp = show;
+      // A script file that fails to download, or an error before the app starts.
+      window.addEventListener("error", function (e) {
+        if (stillBooting()) show(e.error || (e.target && e.target.src ? "Couldn't load " + e.target.src : e.message));
+      }, true);
+      window.addEventListener("unhandledrejection", function (e) { if (stillBooting()) show(e.reason); });
+      // Nothing happened at all (for example, the browser blocked the app's code).
+      setTimeout(function () { if (stillBooting()) show("The app's code didn't start within 8 seconds."); }, 8000);
+    })();
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
