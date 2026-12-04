@@ -26,11 +26,12 @@ export function placeFromCheck(results) {
 }
 
 /** A Finish answer. A "win" = correct, no hints, sound method. Wins on 2 different days secure the rung. */
-export function recordFinish(rungs, rungId, { correct, hints, methodSound, date }) {
+// A win only counts at core level or above (design §5.9).
+export function recordFinish(rungs, rungId, { correct, hints, methodSound, date, level = 2 }) {
   const out = copy(rungs);
   const rec = out[rungId] || { secured: false, wins: [] };
   rec.wins = rec.wins || [];
-  if (correct && hints === 0 && methodSound !== false && !rec.wins.includes(date)) rec.wins.push(date);
+  if (correct && hints === 0 && methodSound !== false && level >= 2 && !rec.wins.includes(date)) rec.wins.push(date);
   let promoted = false;
   if (!rec.secured && rec.wins.length >= 2) { rec.secured = true; rec.how = "earned"; promoted = true; }
   out[rungId] = rec;
@@ -44,7 +45,7 @@ export function recordMissRun(rungs, rungId, missesInRow) {
   return { rungs: copy(rungs), reviewRung: below };
 }
 
-const securedCount = (rungs, area) => LADDERS[area].filter((r) => rungs[r.id]?.secured).length;
+const securedCount = (rungs, area, stage) => LADDERS[area].filter((r) => (!stage || r.stage === stage) && rungs[r.id]?.secured).length;
 const lowestUnsecured = (rungs, ids) =>
   ids.map((id) => RUNG[id]).filter((r) => !rungs[r.id]?.secured)
     .sort((a, b) => a.n - b.n || AREAS.indexOf(a.area) - AREAS.indexOf(b.area))[0]?.id || null;
@@ -54,18 +55,42 @@ export function strongestArea(rungs) {
   return [...AREAS].sort((a, b) => securedCount(rungs, b) - securedCount(rungs, a) || AREAS.indexOf(a) - AREAS.indexOf(b))[0];
 }
 
-/** Which rung the next session teaches (null when everything is secured). */
+/** Which rung the next session teaches (null when everything is secured). Stage 5 waits for all of Stage 4. */
 export function nextMainSkill({ rungs = {}, start = {}, lastMain = null, topics = [] }) {
   if (lastMain && RUNG[lastMain] && !rungs[lastMain]?.secured) return lastMain;
   const ticked = TOPICS.filter((t) => !t.soon && topics.includes(t.id)).flatMap((t) => t.rungs);
   const fromTopic = lowestUnsecured(rungs, ticked);
   if (fromTopic) return fromTopic;
-  const areas = [...AREAS].sort((a, b) => securedCount(rungs, a) - securedCount(rungs, b) || AREAS.indexOf(a) - AREAS.indexOf(b));
-  for (const area of areas) {
-    const id = lowestUnsecured(rungs, LADDERS[area].map((r) => r.id));
-    if (id) return id;
+  for (const stage of [4, 5]) {
+    const areas = [...AREAS].sort((a, b) => securedCount(rungs, a, stage) - securedCount(rungs, b, stage) || AREAS.indexOf(a) - AREAS.indexOf(b));
+    for (const area of areas) {
+      const id = lowestUnsecured(rungs, LADDERS[area].filter((r) => r.stage === stage).map((r) => r.id));
+      if (id) return id;
+    }
   }
   return null;
+}
+
+// ---------------------------------------------------------------- levels inside a rung (design §5.9)
+// 1 warm-up, 2 core, 3 challenge.
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** The rung's saved level. New rungs start at warm-up; a rung already in progress (saved before levels existed) at core; secured ones at challenge. */
+export const levelOf = (rungs, id) => rungs?.[id]?.level ?? (rungs?.[id]?.secured ? 3 : rungs?.[id] ? 2 : 1);
+/** After one Your-turn answer: up one after 2 right in a row (first try, no hints), down one after a miss. */
+export function nextLevel({ level, run }, good) {
+  if (!good) return { level: clamp(level - 1, 1, 3), run: 0 };
+  if (run + 1 >= 2 && level < 3) return { level: level + 1, run: 0 };
+  return { level, run: run + 1 };
+}
+/** Review of a secured rung: its saved level, kept between core and challenge. */
+export const reviewLevel = (rec) => clamp(rec?.level ?? 3, 2, 3);
+export const afterReview = (rec, correct) => clamp(reviewLevel(rec) + (correct ? 1 : -1), 2, 3);
+/** The bonus challenge question: today's rung at challenge, or the next rung up at core when already at challenge. */
+export function challengeFor(rungs, id) {
+  const r = RUNG[id];
+  if (levelOf(rungs, id) < 3) return { id, level: 3 };
+  const up = LADDERS[r.area][r.n];
+  return up ? { id: up.id, level: 2 } : { id, level: 3 };
 }
 
 /**

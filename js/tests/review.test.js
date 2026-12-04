@@ -2,7 +2,7 @@
 import { test, eq, ok } from "./harness.js";
 import { RUNG } from "../skills.js";
 import { _subSteps } from "../skills.js";
-import { firstMissHint, togetherHint, answerField } from "../question.js";
+import { firstMissHint, togetherHint, answerField, stepHint, containsAnswer } from "../question.js";
 import { thinStrokes, capState, fresh } from "../store.js";
 import { sessionNote } from "../report.js";
 
@@ -93,4 +93,19 @@ test("note doesn't claim a similar question was tried when none was", () => {
 
 test("grammar: no 'a exercise book'", () => {
   for (let i = 0; i < 300; i++) for (const id of ["mw1", "mw2"]) ok(!/\ba [aeiou]/i.test(plain(RUNG[id].gen().q)), plain(RUNG[id].gen().q));
+});
+
+// ---------------------------------------------------------------- second review (levels + Stage 5)
+test("no hint step gives the answer away, at any level", () => {
+  for (const r of Object.values(RUNG)) for (const L of [1, 2, 3]) for (let k = 0; k < 60; k++) {
+    const Q = r.gen(L);
+    for (let i = 0; i < Q.steps.length - 1; i++) {
+      const h = stepHint(Q, i);
+      ok(!containsAnswer(h, Q.a), `${r.id} L${L} hint ${i} shows ${Q.a}: ${h}`);
+    }
+  }
+});
+test("the first-miss hint uses the safe step text", () => {
+  const Q = { a: "12", steps: [{ say: "Count in 3s: 3, 6, 9, 12.", why: "Break hard facts into easy ones." }, { say: "So 12.", why: "", a: "12" }] };
+  eq(firstMissHint(Q, 0, null).text, "Break hard facts into easy ones.");
 });

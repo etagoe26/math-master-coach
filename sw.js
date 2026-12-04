@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on first visit. Network first (so updates show up right away),
 // falling back to the cache when the tablet is offline.
-const VERSION = "math-master-v1";
+const VERSION = "math-master-v2";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css",
   "js/app.js", "js/check5.js", "js/checker.js", "js/coach.js", "js/format.js", "js/ink.js", "js/ladder.js", "js/lock.js",

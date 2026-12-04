@@ -4,7 +4,8 @@ import { AREAS, AREA_NAMES, LADDERS, RUNG, TOPICS } from "./skills.js";
 import { askQuestion, bubble } from "./question.js";
 import { runCheck } from "./check5.js";
 import { runSession, todaysSkill } from "./session.js";
-import { sessionNote, weekPlan, niceDate } from "./report.js";
+import { sessionNote, weekPlan, niceDate, LEVEL_NAMES } from "./report.js";
+import { levelOf } from "./ladder.js";
 import { hasPin, verifyPin, clearPin, pinPad, createPinFlow } from "./lock.js";
 import { COACH, FACE, greeting, badgeShelf, checkBadges } from "./coach.js";
 import { saveError, state, save, saveNow, streak, openMistakes, fixMistake, doneSessions, exportBackup, importBackup, resetState, today } from "./store.js";
@@ -95,13 +96,16 @@ function viewHome() {
 
 function ladderView(parent) {
   return `<div class="ladders">${AREAS.map((a) => `<div class="ladder"><div class="lh">${AREA_NAMES[a]}</div>
-    ${LADDERS[a].map((r) => {
+    ${LADDERS[a].map((r, i) => {
       const st = state.rungs[r.id];
       const cls = st?.secured ? (st.how === "earned" ? "earned" : "secured") : r.id === state.start[a] ? "now" : "";
       const label = st?.secured ? (st.how === "earned" ? "⭐" : "✓") : r.id === state.start[a] ? "▶" : "";
-      return `<div class="rung ${cls}"><span>${label}</span>${r.name}${parent && st?.wins?.length && !st.secured ? ` <small class="muted">(${st.wins.length}/2 wins)</small>` : ""}</div>`;
+      const head = r.stage === 5 && LADDERS[a][i - 1]?.stage !== 5 ? `<div class="lh2">${parent ? "Stage 5 stretch" : "\u{1F680} Stretch"}</div>` : "";
+      const L = st?.level !== undefined || st?.secured ? levelOf(state.rungs, r.id) : 0;
+      const dots = L ? `<i class="lvl" title="${LEVEL_NAMES[L]} level" aria-label="${LEVEL_NAMES[L]} level">${"●".repeat(L)}${"○".repeat(3 - L)}</i>` : "";
+      return `${head}<div class="rung ${cls}${r.stage === 5 ? " stretch" : ""}"><span>${label}</span>${r.name}${parent && st?.wins?.length && !st.secured ? ` <small class="muted">(${st.wins.length}/2 wins)</small>` : ""}${dots}</div>`;
     }).join("")}</div>`).join("")}</div>
-    <p class="muted small">⭐ secured in a session · ✓ already known from the check · ▶ starting point</p>`;
+    <p class="muted small">⭐ secured in a session · ✓ already known from the check · ▶ starting point · ●○○ warm-up, ●●○ core, ●●● challenge level</p>`;
 }
 
 function viewCheck() {

@@ -60,3 +60,29 @@ test("no gendered words in any home activity or slip text", () => {
     for (let i = 0; i < 40; i++) r.gen().traps.forEach((t) => ok(t.parent && !GENDER.test(t.parent), `${r.id} trap: ${t.parent}`));
   }
 });
+
+// ---------------------------------------------------------------- levels in the note (design §5.9)
+const base = (extra) => ({ id: "lv1", num: 3, date: "2026-12-09", mins: 14, main: "as3", review: [], done: true,
+  items: [{ rung: "as3", part: "turn", correct: true, tries: 1, hints: 0, walked: false, trapParents: [] }], ...extra });
+test("note says when the level went up", () => {
+  const n = sessionNote(base({ levelStart: 1, levelEnd: 2 }), { name: "Sam" });
+  ok(/Moved up to core level in "Carrying and exchanging"/.test(n.text), n.text);
+});
+test("note says when the level went back down", () => {
+  const n = sessionNote(base({ levelStart: 3, levelEnd: 2 }), { name: "Sam" });
+  ok(/back to core level/.test(n.text), n.text);
+});
+test("note mentions the level it stayed at", () => {
+  const n = sessionNote(base({ levelStart: 3, levelEnd: 3 }), { name: "Sam" });
+  ok(/challenge level/.test(n.text), n.text);
+});
+test("note mentions a challenge question", () => {
+  const got = sessionNote(base({ challenge: { rung: "as4", correct: true } }), { name: "Sam" });
+  ok(/challenge question/i.test(got.text) && /got it/.test(got.text), got.text);
+  const tried = sessionNote(base({ challenge: { rung: "as4", correct: false } }), { name: "Sam" });
+  ok(/Tried a challenge question/.test(tried.text) && !/got it/.test(tried.text), tried.text);
+});
+test("old session records without levels still make a note", () => {
+  const n = sessionNote(base({}), { name: "Sam" });
+  ok(n.text.length > 20 && !/undefined/.test(n.text));
+});

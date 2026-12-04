@@ -12,6 +12,7 @@ const addDays = (s, n) => { const d = parse(s); d.setUTCDate(d.getUTCDate() + n)
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const uniq = (a) => [...new Set(a.filter(Boolean))];
+export const LEVEL_NAMES = { 1: "warm-up", 2: "core", 3: "challenge" };
 
 /** The note after one session: {title, understood, help, home, text}. */
 export function sessionNote(session, { name }) {
@@ -29,6 +30,11 @@ export function sessionNote(session, { name }) {
   if (sound.length) understood.push(`Explained the thinking: "${sound.join('", "')}".`);
   const reviewOk = uniq((session.review || []).filter((r) => r.correct).map((r) => RUNG[r.rung]?.name));
   if (reviewOk.length) understood.push(`Remembered earlier skills: ${reviewOk.join(", ")}.`);
+  const { levelStart: l0, levelEnd: l1 } = session;
+  if (l0 && l1 && l1 > l0) understood.push(`Moved up to ${LEVEL_NAMES[l1]} level in "${main.name}".`);
+  else if (l0 && l1 && l1 === l0) understood.push(`Working at ${LEVEL_NAMES[l1]} level in "${main.name}".`);
+  const ch = session.challenge;
+  if (ch && RUNG[ch.rung]) understood.push(`Tried a challenge question ("${RUNG[ch.rung].name}")${ch.correct ? " and got it" : ". Trying hard questions builds confidence"}.`);
   if (!understood.length) understood.push(`Still building "${main.name}". That is normal for a new skill, and ${who} kept going.`);
 
   const help = [];
@@ -41,6 +47,7 @@ export function sessionNote(session, { name }) {
   for (const n of uniq(items.filter((it) => it.method?.sound && it.method.note).map((it) => it.method.note))) help.push(`Method to grow: ${n}.`);
   const unsure = items.filter((it) => it.correct && it.method && !it.method.sound);
   if (unsure.length) help.push(`Got ${plural(unsure.length, "answer")} right but wasn't sure how. Asking "how did you know?" at home helps.`);
+  if (l0 && l1 && l1 < l0) help.push(`Went back to ${LEVEL_NAMES[l1]} level in "${main.name}" to build confidence. That's part of the plan, not a step back.`);
   if (!help.length) help.push(`Nothing major: ${who} worked independently today.`);
 
   const home = main.home[hash(session.id) % main.home.length];

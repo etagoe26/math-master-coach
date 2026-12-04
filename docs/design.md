@@ -167,6 +167,7 @@ The rules apply in this order:
 1. If the last session's main skill wasn't secured, continue it (most sessions).
 2. Otherwise, the lowest unsecured rung in a ticked class topic.
 3. Otherwise, the lowest unsecured rung across all areas, weakest area first.
+4. Otherwise (all of Stage 4 secured), the lowest unsecured Stage 5 stretch rung, weakest area first (§5.9).
 
 The Home screen always shows one big **"Start today's session"** button, with the coach's one-line greeting.
 
@@ -223,6 +224,31 @@ The parent can regenerate the plan later from the Grown-ups area.
 - Session notes history, and the week plan.
 - Progress by area and rung, with the check results and the saved drawings.
 - PIN settings, backup and restore to a file, and reset. These are copied from Math Coach.
+
+### 5.9 Levels inside a skill, the challenge question, and Stage 5 (added 2026-12-03)
+
+The parent asked for the app to get more challenging as the child progresses, and chose "levels + Stage 5".
+
+**Three levels inside every rung:** 1 warm-up, 2 core, 3 challenge. Level 2 is the original question mix. Level 1 uses smaller numbers or one fewer step. Level 3 adds a twist: an extra carry, a zero to exchange across, a missing number, a reverse question, a keyword trap.
+- A new rung starts at level 1.
+- In Your turn, the level goes **up one after 2 right in a row** (first try, no hints), and **down one after a miss**. The level is saved per rung, so the next session carries on from it.
+- The worked example and Together use level 1 when the rung's level is 1, otherwise level 2. The Finish question uses the rung's current level.
+- **A Finish win only counts at level 2 or 3.** So securing a rung means two core-or-harder wins on different days.
+- Review of a secured rung uses its saved level, kept between 2 and 3 (default 3 for rungs secured by the check). Right → up one, wrong → down one.
+- A mistake keeps the question exactly as it was asked.
+
+**⭐ Challenge question:** after a Finish that is right with no hints, the child is offered one bonus question: "Want a challenge question?" with **Yes** / **Not today**. It is the rung's level 3, or the next rung up at level 2 when the rung is already at level 3. It never counts against the child: no mistake saved, no miss run, no level change. Effort badges: **Brave Thinker** (try 1 challenge question) and **Challenge Champion** (try 10).
+
+**Stage 5 stretch rungs** go above each ladder's Stage 4 rungs. They are chosen only when every Stage 4 rung (and lower) is secured, in the weakest-area-first order of §5.5 applied to stretch rungs:
+- Place value: numbers to 100 000 → negative numbers
+- Add / subtract: 4-digit adding and subtracting
+- Multiply / divide: short division → 2-digit × 2-digit
+- Fractions: adding and subtracting fractions → tenths and decimals
+- Money: budgets (several items, a spending limit)
+
+Stretch rungs are not in the check or the class topics. The child still never sees stage numbers; the grown-ups' progress view labels them "Stage 5 stretch".
+
+**Parent note** gains a line on the level reached ("Moved up to challenge level in Carrying and exchanging"), and the challenge question if tried. The progress ladders show each rung's level as dots (●○○ warm-up, ●●○ core, ●●● challenge).
 
 ## 6. Contexts and voice
 
