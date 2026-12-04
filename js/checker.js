@@ -44,8 +44,8 @@ const UNIT_REST = /^[a-z%°\s/^23.]*$/; // e.g. "cm^2", "km/h", "%", "°c", "cup
 export function parseNumber(input) {
   let t = unify(input);
   t = t.replace(/^(-?)\s*(?:\$|gh₵|ghs|gh¢|₵|¢)\s*/, "$1").replace(/^about\s+/, "");
-  // French-style money decimal: "4,50" means 4.50 (a comma followed by exactly 2 digits).
-  t = t.replace(/^(-?\d+),(\d{2})(?!\d)/, "$1.$2");
+  // French-style decimal comma: "4,50" means 4.50 and "0,7" means 0.7 (1 or 2 digits; 3 digits is a thousands comma).
+  t = t.replace(/^(-?\d+),(\d{1,2})(?!\d)/, "$1.$2");
   t = stripThousands(t);
   const pats = [
     [/^(-?)√\(?\s*(\d*\.?\d+)\s*\)?/, (m) => (m[1] ? -1 : 1) * Math.sqrt(+m[2])],
@@ -130,7 +130,7 @@ export function check(user, answer, question = "", { strict = false } = {}) {
   if (REMAINDER.test(unify(plain(answer)))) return unify(plain(answer)).replace(/\s+/g, "") === unify(String(user)).replace(/\s+/g, "");
   if (strict) return candidates(answer).some((c) => normText(user) === normText(c));
   const q = typeof question === "string" ? plain(question) : "";
-  const estimate = /≈|round|estimate|decimal/i.test(q) || plain(answer).includes("≈");
+  const estimate = /≈|round|estimate/i.test(q) || plain(answer).includes("≈");
   const uText = normText(user);
   const uNum = parseNumber(user);
   const uList = parseList(user);

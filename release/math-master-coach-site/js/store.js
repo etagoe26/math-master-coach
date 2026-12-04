@@ -5,12 +5,12 @@ const pad = (n) => String(n).padStart(2, "0");
 const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => fmtDate(new Date());
 
-const freshCoach = () => ({ retries: 0, fixed: 0, sound: 0, badges: {} });
+const freshCoach = () => ({ retries: 0, fixed: 0, sound: 0, challenges: 0, badges: {} });
 export const fresh = () => ({
   v: 1, name: "", created: today(), lock: null,
   settings: { fingerDraws: true, penSeen: false },
   check: null,          // {date, results:[{area, rung, q, a, given, correct, method, kind}]}
-  rungs: {},            // rungId -> {secured, how:"check"|"earned", wins:[dates]}
+  rungs: {},            // rungId -> {secured, how:"check"|"earned", wins:[dates], level?:1|2|3}
   start: {},            // area -> starting rungId
   sessions: [],         // session records (see report.js); only done:true count
   mistakes: {},         // key -> saved question + given answer

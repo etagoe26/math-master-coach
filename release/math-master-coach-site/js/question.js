@@ -15,10 +15,23 @@ export function containsAnswer(text, a) {
   const esc = plainText(a).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^\\d/])${esc}([^\\d/]|$)`).test(plainText(text));
 }
+/** The hint text for step i: its explanation, or its reason when that would show the final answer. */
+export function stepHint(Q, i) {
+  const s = Q.steps[i];
+  if (!containsAnswer(s.say, Q.a)) return s.say;
+  if (s.why && !containsAnswer(s.why, Q.a)) return s.why;
+  return "Try this step yourself, then check it against the question.";
+}
+/** A step to show as a 💡 hint, with any line that would give the final answer swapped out. */
+const safeStep = (Q, i) => {
+  const s = Q.steps[i], t = stepHint(Q, i);
+  if (t !== s.say) return { ...s, say: t, why: "" };
+  return s.why && containsAnswer(s.why, Q.a) ? { ...s, why: "" } : s;
+};
 /** The one hint after a first miss: the trap message, else the next step, but never the answer step. */
 export function firstMissHint(Q, shown, trapMsg) {
   if (trapMsg) return { text: trapMsg, shown };
-  if (shown < Q.steps.length - 1) return { text: Q.steps[shown].say, shown: shown + 1 };
+  if (shown < Q.steps.length - 1) return { text: stepHint(Q, shown), shown: shown + 1 };
   return { text: "Read the question again slowly, and check each step you did.", shown };
 }
 /** A hint for one Together step that doesn't give that step's answer away. */
@@ -27,7 +40,7 @@ export function togetherHint(step, isLast) {
   if (step.why && !containsAnswer(step.why, step.a)) return step.why;
   return "Look back at the question and try that step again.";
 }
-const padFor = (a) => (/&[lg]t;|^[<>=]$/.test(String(a)) ? "cmp" : /GH₵/.test(a) ? "money" : /\sr\s/.test(a) ? "rem" : /\//.test(a) ? "frac" : "num");
+const padFor = (a) => (/&[lg]t;|^[<>=]$/.test(String(a)) ? "cmp" : /GH₵/.test(a) ? "money" : /\sr\s/.test(a) ? "rem" : /\//.test(a) ? "frac" : /^[−-]/.test(String(a)) ? "neg" : /^\d+\.\d+$/.test(String(a)) ? "dec" : "num");
 
 const TEST = /[?&]fast=1/.test(location.search);
 // A drawing that gives the answer away (visual.reveals) shows in Learn and Together, or as a hint after a miss.
@@ -258,7 +271,7 @@ export function askQuestion(host, Q, { mode = "turn", eyebrow = "", top = "", as
         // Hints come before answers: the last step (the answer) only shows via the walk-through.
         if (shown >= Q.steps.length - 1) { hintBtn.disabled = true; hintBtn.textContent = "💡 No more hints: give it your best try"; return; }
         hints++;
-        hintList.insertAdjacentHTML("beforeend", stepHtml(Q.steps[shown++], "show"));
+        hintList.insertAdjacentHTML("beforeend", stepHtml(safeStep(Q, shown++), "show"));
       };
       f.tools.prepend(hintBtn);
     }

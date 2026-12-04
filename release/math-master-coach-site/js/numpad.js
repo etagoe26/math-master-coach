@@ -5,10 +5,12 @@ const SETS = {
   frac: ["/"],
   money: [".", "GH₵"],
   rem: ["r"],
+  neg: ["−"],
+  dec: ["."],
   cmp: ["&lt;", "&gt;", "="],
 };
 
-/** Attach a pad under `input`. kind: num | frac | money | rem | cmp. onEnter() on ✓. */
+/** Attach a pad under `input`. kind: num | frac | money | rem | cmp | neg | dec. onEnter() on ✓. */
 export function numpad(input, { kind = "num", onEnter = () => {} } = {}) {
   const pad = document.createElement("div");
   pad.className = "numpad" + (kind === "cmp" ? " cmp" : "");

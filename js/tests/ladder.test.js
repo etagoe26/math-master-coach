@@ -1,6 +1,6 @@
 import { test, eq, ok } from "./harness.js";
 import { RUNG, ENTRY, AREAS, LADDERS } from "../skills.js";
-import { classify, placeFromCheck, recordFinish, recordMissRun, nextMainSkill, reviewPicks, strongestArea } from "../ladder.js";
+import { classify, placeFromCheck, recordFinish, recordMissRun, nextMainSkill, reviewPicks, strongestArea, levelOf, nextLevel, reviewLevel, afterReview, challengeFor } from "../ladder.js";
 
 const all = (kind) => AREAS.map((area) => ({ area, kind }));
 
@@ -107,4 +107,62 @@ test("reviewPicks with strongestArea uses that area", () => {
 test("strongestArea picks the most secured", () => {
   const { rungs } = placed();
   ok(["pv", "fr"].includes(strongestArea(rungs)));
+});
+
+// ---------------------------------------------------------------- levels (design §5.9)
+test("levelOf: new rung starts at warm-up, secured defaults to challenge, saved level wins", () => {
+  eq(levelOf({}, "as3"), 1);
+  eq(levelOf({ as3: { secured: true } }, "as3"), 3);
+  eq(levelOf({ as3: { secured: false, level: 2 } }, "as3"), 2);
+});
+test("nextLevel: up after 2 right in a row, down after a miss, clamped 1..3", () => {
+  eq(nextLevel({ level: 1, run: 0 }, true), { level: 1, run: 1 });
+  eq(nextLevel({ level: 1, run: 1 }, true), { level: 2, run: 0 });
+  eq(nextLevel({ level: 3, run: 1 }, true), { level: 3, run: 2 });
+  eq(nextLevel({ level: 2, run: 1 }, false), { level: 1, run: 0 });
+  eq(nextLevel({ level: 1, run: 0 }, false), { level: 1, run: 0 });
+});
+test("review level stays between core and challenge", () => {
+  eq(reviewLevel({ secured: true }), 3);
+  eq(reviewLevel({ secured: true, level: 1 }), 2);
+  eq(reviewLevel({ secured: true, level: 2 }), 2);
+  eq(afterReview({ secured: true, level: 2 }, true), 3);
+  eq(afterReview({ secured: true, level: 3 }, false), 2);
+  eq(afterReview({ secured: true, level: 2 }, false), 2);
+});
+test("a warm-up Finish never counts as a win", () => {
+  const r1 = recordFinish({}, "as3", { correct: true, hints: 0, methodSound: true, date: "2026-12-01", level: 1 });
+  eq(r1.rungs.as3.wins, []);
+  const r2 = recordFinish(r1.rungs, "as3", { correct: true, hints: 0, methodSound: true, date: "2026-12-01", level: 2 });
+  eq(r2.rungs.as3.wins, ["2026-12-01"]);
+  const r3 = recordFinish(r2.rungs, "as3", { correct: true, hints: 0, methodSound: true, date: "2026-12-02", level: 3 });
+  ok(r3.promoted && r3.rungs.as3.secured);
+});
+test("recordFinish keeps a saved level", () => {
+  const r = recordFinish({ as3: { secured: false, wins: [], level: 2 } }, "as3", { correct: false, hints: 1, date: "2026-12-01", level: 2 });
+  eq(r.rungs.as3.level, 2);
+});
+test("challengeFor: challenge level of today's rung, or the next rung up when already at challenge", () => {
+  eq(challengeFor({ as3: { level: 2 } }, "as3"), { id: "as3", level: 3 });
+  eq(challengeFor({ as3: { level: 3 } }, "as3"), { id: "as4", level: 2 });
+  const top = LADDERS.mw.at(-1).id;
+  eq(challengeFor({ [top]: { level: 3 } }, top), { id: top, level: 3 });
+});
+
+const stage4 = () => Object.fromEntries(Object.values(RUNG).filter((r) => r.stage === 4).map((r) => [r.id, { secured: true, how: "earned", wins: [] }]));
+test("stretch rungs wait until every Stage 4 rung is secured", () => {
+  const rungs = stage4();
+  delete rungs.fr6;
+  eq(nextMainSkill({ rungs, start: {}, lastMain: null, topics: [] }), "fr6");
+});
+test("with Stage 4 done, the next skill is the lowest stretch rung in the weakest area", () => {
+  const rungs = stage4();
+  rungs.pv7 = { secured: true }; rungs.as7 = { secured: true }; rungs.md7 = { secured: true }; rungs.fr7 = { secured: true };
+  eq(nextMainSkill({ rungs, start: {}, lastMain: null, topics: [] }), "mw5");
+  rungs.mw5 = { secured: true };
+  eq(nextMainSkill({ rungs, start: {}, lastMain: null, topics: [] }), "pv8");
+});
+
+test("a rung already in progress (wins but no saved level) starts at core", () => {
+  eq(levelOf({ as3: { secured: false, wins: ["2026-12-02"] } }, "as3"), 2);
 });

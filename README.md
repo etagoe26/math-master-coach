@@ -16,7 +16,10 @@ Design: `docs/design.md`. Build plan: `docs/plan.md`.
 
   A soft clock skips ahead to Finish at about 11 minutes.
 - **Hints before answers:** a first miss gets praise for what was right plus one hint. A second miss gets a walk-through, then a similar question straight away.
-- **Moving up:** a skill is secured after a Finish question right with no hints and a sound method, on 2 different days.
+- **Three levels inside every skill:** warm-up, core and challenge. The level goes up after 2 right in a row and down after a miss, and it's saved for next time. Reviews of secured skills use core or challenge questions.
+- **Moving up:** a skill is secured after a Finish question at core level or above, right with no hints and a sound method, on 2 different days.
+- **⭐ Challenge question:** offered after a Finish done alone. It's optional and never counts against the child. Badges reward trying.
+- **Stage 5 stretch skills** once all of Stage 4 is secured: numbers to 100 000, negative numbers, 4-digit adding and subtracting, short division, 2-digit × 2-digit, adding fractions, decimals, and budgets.
 - **Grown-ups area (parent PIN):**
   - session notes (understood / needed help / one thing to practise at home)
   - a one-week plan after session 1

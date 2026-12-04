@@ -18,6 +18,10 @@ const SAY = {
   struggle: ["Let's slow down. Tricky questions are where the learning happens.", "This one is tough. That's OK, we'll build up to it."],
   howDid: ["How did you work it out?", "Which way did you do it?", "Tell me how you got that."],
   greet: ["Ready for today's session?", "Let's do some maths.", "Good to see you again."],
+  levelUp: ["You're ready for harder ones. Let's step it up.", "That was strong. Here comes a harder one.", "Two in a row! Let's make it trickier."],
+  levelDown: ["Let's take a smaller step and build back up.", "Let's try an easier one to get our footing.", "No problem. A slightly easier one first."],
+  challengeOffer: ["You did that one on your own. Want a challenge question?", "That was excellent. Fancy a challenge question?", "You're on fire. Want to try a challenge?"],
+  challengeTry: ["Thanks for being brave. Challenge questions grow your brain the most.", "Great try! Trying hard questions is how you get stronger.", "Brave thinking! That's what real mathematicians do."],
 };
 export const say = (k) => pick(SAY[k]);
 
@@ -38,6 +42,8 @@ export const BADGES = [
   { id: "fixer5", icon: "\u{1F527}", name: "Mistake Fixer", how: "Fix 5 questions from My Mistakes", test: (s) => s.coach.fixed >= 5 },
   { id: "secure1", icon: "⭐", name: "Skill Secured", how: "Secure a new skill", test: (s) => secured(s) >= 1 },
   { id: "secure5", icon: "\u{1F3C6}", name: "Math Master", how: "Secure 5 new skills", test: (s) => secured(s) >= 5 },
+  { id: "brave1", icon: "\u{1F9E0}", name: "Brave Thinker", how: "Try a challenge question", test: (s) => (s.coach.challenges || 0) >= 1 },
+  { id: "brave10", icon: "\u{1F680}", name: "Challenge Champion", how: "Try 10 challenge questions", test: (s) => (s.coach.challenges || 0) >= 10 },
 ];
 
 /** Award badges whose rule is met. Mutates s.coach.badges; returns the newly earned ones. */

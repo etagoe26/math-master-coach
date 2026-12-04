@@ -340,6 +340,9 @@ main { max-width: 1100px; }
 .rung.secured { background: var(--soft); }
 .rung.earned { background: #fff3c4; border-color: var(--gold); }
 .rung.now { border-color: var(--blue); font-weight: 700; }
+.rung .lvl { margin-left: auto; font-style: normal; letter-spacing: 1px; color: #9a6b00; font-size: .8rem; white-space: nowrap; }
+.rung.stretch { border-style: dashed; }
+.ladder .lh2 { font-weight: 700; font-size: .85rem; color: var(--muted, #666); margin: 10px 0 2px; }
 .tile-link { display: block; text-decoration: none; color: var(--ink); }
 
 .topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin: 10px 0; }

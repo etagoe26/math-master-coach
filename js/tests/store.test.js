@@ -28,8 +28,16 @@ test("svgKinds: every visual a generator makes renders", () => {
 });
 test("svg fracCircle renders", () => ok(svg({ kind: "fracCircle", parts: 4, shaded: 3 }).startsWith("<svg")));
 test("unknown visual returns empty string", () => eq(svg({ kind: "nope" }), ""));
-test("8 badges, all start locked", () => { eq(BADGES.length, 8); eq(checkBadges(fresh()).length, 0); });
+test("10 badges, all start locked", () => { eq(BADGES.length, 10); eq(checkBadges(fresh()).length, 0); });
 test("first session badge", () => { const s = fresh(); s.sessions = [{ done: true }]; ok(checkBadges(s).some((b) => b.id === "first")); });
 test("coach never says wrong", () => {
   for (const k of ["correct", "firstWrong", "walk", "twin", "checkThanks", "sessionDone", "struggle"]) for (let i = 0; i < 20; i++) ok(!/\bwrong\b/i.test(say(k)), k);
+});
+
+test("older saves gain a challenge counter", () => eq(merge({ v: 1, rungs: {}, coach: { retries: 2 } }).coach.challenges, 0));
+test("Brave Thinker after trying one challenge question, Challenge Champion after 10", () => {
+  const s = fresh(); s.coach.challenges = 1;
+  ok(checkBadges(s).some((b) => b.id === "brave1"));
+  s.coach.challenges = 10;
+  ok(checkBadges(s).some((b) => b.id === "brave10"));
 });
