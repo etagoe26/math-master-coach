@@ -7,6 +7,7 @@ import { runSession, todaysSkill } from "./session.js";
 import { sessionNote, weekPlan, niceDate, LEVEL_NAMES } from "./report.js";
 import { levelOf } from "./ladder.js";
 import { hasPin, verifyPin, clearPin, pinPad, createPinFlow } from "./lock.js";
+import { installCard, autoOffer } from "./install.js";
 import { COACH, FACE, greeting, badgeShelf, checkBadges } from "./coach.js";
 import { saveError, state, save, saveNow, streak, openMistakes, fixMistake, doneSessions, exportBackup, importBackup, resetState, today } from "./store.js";
 
@@ -225,6 +226,7 @@ function viewGrownUps(sub, id) {
     <div class="card"><h2>Progress</h2>${ladderView(true)}
       ${res.length ? `<h3>First check (${niceDate(state.check.date)})</h3><ul>${res.map((r) => `<li><b>${AREA_NAMES[r.area]}:</b> ${kindText[r.kind]}${r.method ? ` · chose "${esc(r.method.t)}"` : ""} · answered <code>${esc(r.given || "—")}</code> (answer ${fmt(r.a)})</li>`).join("")}</ul>` : ""}</div>
     ${state.drawings.length ? `<div class="card"><h2>Drawings from the check and Finish questions</h2><div class="drawings" id="drw"></div></div>` : ""}
+    ${installCard("Math Master Coach")}
     <div class="card"><h2>Settings</h2>
       <label class="field">Child's name<input id="nm" type="text" maxlength="30" value="${esc(state.name)}"></label>
       <div class="row wrap">
@@ -341,6 +343,7 @@ document.addEventListener("save-failed", () => {
 });
 window.addEventListener("hashchange", route);
 route();
+autoOffer("Math Master Coach", "mathmaster"); // pops up "Put Math Master Coach on the home screen" when opened in the browser
 window.__mcReady = true;
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !/localhost|127\.0\.0\.1/.test(location.hostname)) {
