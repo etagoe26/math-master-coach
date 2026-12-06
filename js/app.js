@@ -8,6 +8,8 @@ import { sessionNote, weekPlan, niceDate, LEVEL_NAMES } from "./report.js";
 import { levelOf } from "./ladder.js";
 import { hasPin, verifyPin, clearPin, pinPad, createPinFlow } from "./lock.js";
 import { installCard, autoOffer } from "./install.js";
+import { testScreens } from "./testme.js";
+import { searchCard, wireSearch } from "./search.js";
 import { COACH, FACE, greeting, badgeShelf, checkBadges } from "./coach.js";
 import { saveError, state, save, saveNow, streak, openMistakes, fixMistake, doneSessions, exportBackup, importBackup, resetState, today } from "./store.js";
 
@@ -19,6 +21,8 @@ function setNav(key) {
   const s = streak();
   document.getElementById("streak").textContent = s >= 2 ? `\u{1F525} ${s} days` : "";
 }
+
+const { viewTest, startTest } = testScreens({ main, setView, setNav });
 
 // ------------------------------------------------------------------ first launch
 function viewWelcome() {
@@ -215,6 +219,7 @@ function viewGrownUps(sub, id) {
   setView(`
     ${saveError ? `<div class="card warn-card">⚠️ <b>Progress isn't saving:</b> this tablet's browser storage is full. Download a backup, then free up space (or clear old site data) so progress is kept.</div>` : ""}
     <div class="row between"><h1 class="page-title">Grown-ups</h1><a class="btn ghost small" href="#/" id="lockbtn">\u{1F512} Lock &amp; exit</a></div>
+    ${searchCard()}
     ${sessions.length ? noteHtml(sessions[0]).html : `<div class="card">${bubble(`No sessions yet. After ${esc(state.name)}'s first session, a note for you will appear here.`)}</div>`}
     ${state.plan ? planHtml(state.plan) : ""}
     <div class="card"><h2>What class is doing now</h2>
@@ -246,6 +251,7 @@ function viewGrownUps(sub, id) {
   if (sessions.length) texts[sessions[0].id] = sessionNote(sessions[0], { name: state.name }).text;
   if (state.plan) texts.plan = state.plan.text;
   wireShare(texts);
+  wireSearch();
   document.getElementById("lockbtn").onclick = () => { parentUnlocked = false; };
   document.getElementById("regen")?.addEventListener("click", () => {
     const last = doneSessions().at(-1);
@@ -334,6 +340,7 @@ function routeInner() {
   if (a === "session") return viewSession(b);
   if (a === "mistakes") return viewMistakes();
   if (a === "badges") return viewBadges();
+  if (a === "test") return b === "go" ? startTest() : viewTest();
   if (a === "grown-ups") return parentGate(() => viewGrownUps(b, c));
   return viewHome();
 }

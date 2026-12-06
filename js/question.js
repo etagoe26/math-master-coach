@@ -210,6 +210,7 @@ export function askQuestion(host, Q, { mode = "turn", eyebrow = "", top = "", as
       field.disable();
       hintBtn?.remove();
       let method = null;
+      if (mode === "test") { resolve({ ...res, tries: 1, hints: 0, trapParents, method: null, strokes: strokes() }); return; }
       if ((mode === "check" || (res.correct && wantMethod)) && Q.methods) method = await askMethod(f.fb, Q);
       if (mode === "check") f.fb.insertAdjacentHTML("beforeend", bubble(say("checkThanks")));
       await nextBtn(f.fb);
@@ -233,10 +234,10 @@ export function askQuestion(host, Q, { mode = "turn", eyebrow = "", top = "", as
     const onCheck = () => {
       if (done) return;
       const given = field.value();
-      if (!given) { f.fb.innerHTML = bubble(Q.shade ? "Tap the parts of the bar to shade them first." : "Type an answer first, using the number pad."); return; }
+      if (!given) { f.fb.innerHTML = bubble(Q.shade ? "Tap the parts of the bar to shade them first." : `Type an answer first, using the number pad.${mode === "test" ? " Or tap <b>Skip</b>." : ""}`); return; }
       const ok = check(given, Q.a, Q.q, { strict: Q.strict });
       tries++;
-      if (mode === "check") { finish({ given, correct: ok, walked: false }); return; }
+      if (mode === "check" || mode === "test") { finish({ given, correct: ok, walked: false }); return; }
       if (ok) {
         f.fb.innerHTML = bubble(`<b>${tries > 1 ? say("retry") : say("correct")}</b>`, "good");
         finish({ given, correct: true, walked: false });
@@ -262,7 +263,13 @@ export function askQuestion(host, Q, { mode = "turn", eyebrow = "", top = "", as
 
     const field = answerField(f.ans, Q, onCheck);
     let hintBtn = null;
-    if (mode !== "check") {
+    if (mode === "test") {
+      const skip = document.createElement("button");
+      skip.className = "btn ghost";
+      skip.textContent = "Skip ⏭";
+      skip.onclick = () => { if (!done) finish({ given: "", correct: false, walked: false, skipped: true }); };
+      f.tools.prepend(skip);
+    } else if (mode !== "check") {
       hintBtn = document.createElement("button");
       hintBtn.className = "btn ghost";
       hintBtn.textContent = "💡 Hint";

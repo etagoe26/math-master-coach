@@ -47,7 +47,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
   state.sessions = state.sessions.filter((x) => x.done);
   const main = todaysSkill() || LADDERS.mw.at(-1).id;
   const isFirst = doneSessions().length === 0;
-  const rec = { id: Date.now().toString(36), num: doneSessions().length + 1, date: today(), mins: 0, main, review: [], items: [], done: false };
+  const rec = { id: Date.now().toString(36), num: doneSessions().length + 1, date: today(), t0, mins: 0, main, review: [], items: [], done: false };
   state.sessions.push(rec);
   saveNow();
   markDay();
@@ -68,8 +68,10 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
     levelNote = lv.level > before ? say("levelUp") : lv.level < before ? say("levelDown") : "";
   };
 
-  const logItem = (part, r) => {
-    rec.items.push({ rung: main, part, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [], method: r.method || undefined });
+  // The question, the answer and what was typed are kept too, for the Grown-ups search.
+  const qa = (Q, r) => ({ q: String(Q.q), a: String(Q.a), given: String(r.given ?? "") });
+  const logItem = (part, r, Q) => {
+    rec.items.push({ rung: main, part, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [], method: r.method || undefined, ...qa(Q, r) });
     if (r.method?.sound) state.coach.sound++;
     if (r.correct && r.tries === 2) state.coach.retries++;
     save();
@@ -96,7 +98,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
       const Q = m || RUNG[p.id].gen(rr?.secured ? (isFirst ? 2 : reviewLevel(rr)) : levelOf(state.rungs, p.id));
       const rid = m ? m.rung : p.id;
       const r = await askQuestion(host, Q, { mode: "review", eyebrow: `Quick review ${i + 1} of ${picks.length}`, top: top(0) + (i === 0 ? bubble("Let's warm up with a few you've seen before.") : "") });
-      rec.review.push({ rung: rid, correct: r.correct });
+      rec.review.push({ rung: rid, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, ...qa(Q, r) });
       if (m && r.correct) fixMistake(m.key);
       if (!m && !r.correct) recordMistake(rid, Q, r.given);
       if (rr?.secured && !isFirst) rr.level = afterReview(rr, r.correct);
@@ -111,7 +113,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
   // 3. Together
   const tq = rung.gen(easy);
   const tr = await together(host, tq, { eyebrow: `Together: ${rung.name}`, top: top(2) });
-  logItem("together", { ...tr, tries: 1 });
+  logItem("together", { ...tr, tries: 1 }, tq);
 
   // 4. Your turn: 2-4 questions; one asks "How did you work it out?"
   const askAt = Math.floor(Math.random() * 2);
@@ -122,7 +124,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
     const Q = twinOf(main, lastQ, lv.level);
     lastQ = Q.q;
     const r = await askQuestion(host, Q, { mode: "turn", eyebrow: `Your turn: ${rung.name}`, top: top(3) + (levelNote ? bubble(levelNote) : ""), askMethod: n === askAt });
-    logItem("turn", r);
+    logItem("turn", r, Q);
     missed(Q, r);
     adapt(r);
     if (r.correct) correctCount++;
@@ -133,7 +135,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
       const T = twinOf(main, Q.q, lv.level);
       lastQ = T.q;
       const r2 = await askQuestion(host, T, { mode: "turn", eyebrow: `Your turn: ${rung.name}`, top: top(3) + bubble(`${levelNote ? levelNote + " " : ""}${say("twin")}`) });
-      logItem("twin", r2);
+      logItem("twin", r2, T);
       missed(T, r2);
       adapt(r2);
       if (r2.correct) correctCount++;
@@ -146,7 +148,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
   keepLevel();
   const FQ = twinOf(main, lastQ, lv.level);
   const fr = await askQuestion(host, FQ, { mode: "finish", eyebrow: "Finish: one on your own", top: top(4) + bubble("Last one! Try it on your own."), askMethod: true });
-  logItem("finish", fr);
+  logItem("finish", fr, FQ);
   missed(FQ, fr);
   saveDrawing(FQ.q, fr.strokes);
   const fin = recordFinish(state.rungs, main, { correct: fr.correct, hints: fr.hints, methodSound: FQ.methods ? fr.method?.sound : true, date: today(), level: lv.level });
@@ -166,7 +168,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
       const CQ = RUNG[c.id].gen(c.level);
       const cr = await askQuestion(host, CQ, { mode: "turn", eyebrow: "⭐ Challenge question", top: top(4) + bubble("A challenge! Take your time. Hints are here if you need them.") });
       state.coach.challenges = (state.coach.challenges || 0) + 1;
-      rec.challenge = { rung: c.id, level: c.level, correct: !!cr.correct };
+      rec.challenge = { rung: c.id, level: c.level, correct: !!cr.correct, tries: cr.tries ?? 1, hints: cr.hints || 0, ...qa(CQ, cr) };
       braveLine = cr.correct ? "You cracked the challenge question too!" : say("challengeTry");
     }
   }

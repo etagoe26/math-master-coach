@@ -16,6 +16,7 @@ export const fresh = () => ({
   mistakes: {},         // key -> saved question + given answer
   reviewExtra: [],      // rungs to slip into the next review (after 3 misses in a row)
   topics: [], topicNote: "",
+  tests: [],            // Test myself: [{id, date, t0, mode, n, s, mins, rungs, done, items:[{rung, level, q, a, given, correct, tries, hints, skipped}]}]
   plan: null,           // {made, startDate, ...weekPlan()}
   coach: freshCoach(),
   days: [],
@@ -43,7 +44,7 @@ export let state = load();
 
 let timer;
 export function save() { clearTimeout(timer); timer = setTimeout(saveNow, 150); }
-/** Keep storage small: last 200 sessions, newest 60 mistakes, last 20 drawings. */
+/** Keep storage small: last 200 sessions, newest 60 mistakes, last 20 drawings, last 30 tests. */
 export function capState(s) {
   if (s.sessions.length > 200) s.sessions = s.sessions.slice(-200);
   const keys = Object.keys(s.mistakes);
@@ -52,6 +53,7 @@ export function capState(s) {
     s.mistakes = Object.fromEntries(keep.map((m) => [m.key, m]));
   }
   if (s.drawings.length > 20) s.drawings = s.drawings.slice(-20);
+  if (s.tests?.length > 30) s.tests = s.tests.slice(-30);
   return s;
 }
 /** Thin pen strokes to at most `max` points in total (first and last point of each stroke kept). */
