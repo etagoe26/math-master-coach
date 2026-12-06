@@ -415,3 +415,7 @@ body.locked .install-banner { bottom: calc(16px + env(safe-area-inset-bottom)); 
 .s-qs { padding-left: 22px; }
 .s-qs li { margin: 8px 0; }
 .s-qs li.no { color: #7a2418; }
+
+/* Backups */
+.backup-due { color: #b9770e; font-weight: 600; }
+.backup-note { border: 2px solid #f0c36d; background: #fffaf0; }

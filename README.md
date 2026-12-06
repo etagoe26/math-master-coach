@@ -31,6 +31,7 @@ Design: `docs/design.md`. Build plan: `docs/plan.md`.
   - "What class is doing now" topics
   - progress and drawings
   - backup and restore, child PIN, reset
+- **Data safety:** at start-up the app asks Chrome to keep its data even when the tablet is low on space. The Grown-ups area shows the last backup date and whether Chrome will keep the data. After 3 days of practice with no backup for 30 days (or ever), Home shows a 🔔 note for a grown-up.
 - **Accra contexts:** Ghana cedis and pesewas, Makola Market, kelewele, sachet water, exercise books, and Ghanaian and international names.
 
 ## Run it on this Mac

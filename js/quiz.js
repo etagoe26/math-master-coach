@@ -112,3 +112,12 @@ export function searchDays(state, from, to, { rungs = null, mistakesOnly = false
   return [...days.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1))
     .map(([d, entries]) => ({ d, entries: entries.sort((a, b) => b.t - a.t) }));
 }
+
+// ------------------------------------------------------------------ backups
+/** Whole days since the last backup, or null if there has never been one. */
+export const daysSince = (day, today) => (day ? Math.round((new Date(`${today}T12:00:00`) - new Date(`${day}T12:00:00`)) / 864e5) : null);
+/** A backup is due once the child has practised on 3 days and there has been none for 30 days (or ever). */
+export function backupDue(daysPractised, lastBackup, today) {
+  const d = daysSince(lastBackup, today);
+  return daysPractised >= 3 && (d === null || d >= 30);
+}

@@ -1,7 +1,7 @@
 import { test, eq, ok } from "./harness.js";
 import { check } from "../checker.js";
 import { RUNG } from "../skills.js";
-import { COUNTS, MIN_BANK, spreadTopics, tierMix, buildTest, byTopic, dayList, quickRange, searchDays, lessonQuestions } from "../quiz.js";
+import { COUNTS, MIN_BANK, spreadTopics, tierMix, buildTest, byTopic, dayList, quickRange, searchDays, lessonQuestions, backupDue, daysSince } from "../quiz.js";
 
 for (const r of Object.values(RUNG)) {
   test(`question bank ${r.id}: at least ${MIN_BANK} different questions`, () => {
@@ -56,4 +56,12 @@ test("search: only mistakes", () => eq(searchDays(S, "2026-12-05", "2026-12-05",
 test("search: one skill", () => {
   const d = searchDays(S, "2026-12-01", "2026-12-06", { rungs: new Set(["fr5"]) });
   eq(d.length, 1); eq(d[0].entries[0].kind, "test");
+});
+
+test("backup reminder: not before 3 days of practice", () => ok(!backupDue(2, null, "2026-12-06")));
+test("backup reminder: never backed up", () => ok(backupDue(3, null, "2026-12-06")));
+test("backup reminder: 29 days is fine, 30 is due", () => {
+  ok(!backupDue(10, "2026-11-07", "2026-12-06"), "29 days");
+  ok(backupDue(10, "2026-11-06", "2026-12-06"), "30 days");
+  eq(daysSince("2026-12-06", "2026-12-06"), 0);
 });
