@@ -735,26 +735,43 @@ function fracOf(L = 2) {
     methods: [{ t: "I divided by the bottom, then multiplied by the top", sound: true }, { t: "I drew groups", sound: true, note: "still drawing groups for fractions of amounts" }, GUESS, NOT_SURE] };
 }
 function equiv(L = 2) {
-  if (L === 3) {
-    const [n, d] = pick([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6]]), k = pick([2, 3, 4].filter((x) => d * x <= 24));
+  // Three forms: find the missing top (make more pieces), the missing top going back to bigger pieces
+  // (simplifying), and, at challenge, the missing bottom number.
+  const bases = L === 1 ? [[1, 2], [1, 3], [1, 4]]
+    : L === 2 ? [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6]]
+    : [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [1, 6], [3, 8], [5, 8], [7, 8], [2, 7], [3, 10]];
+  const max = L === 3 ? 24 : 12;
+  let n, d, ks;
+  do { [n, d] = pick(bases); ks = (L === 1 ? [2, 3] : [2, 3, 4]).filter((x) => d * x <= max); } while (!ks.length);
+  const k = pick(ks);
+  const form = L === 1 ? "up" : pick(L === 3 ? ["den", "up", "down"] : ["up", "up", "down"]);
+  const methods = [{ t: "I multiplied the top and bottom by the same number", sound: true }, { t: "I looked at the fraction bars", sound: true }, GUESS, NOT_SURE];
+  const addTrap = (v) => (v > 0 ? [{ v, msg: "We don't add or take away the same number. Multiply (or divide) the top and bottom by the same number.", parent: "added instead of multiplying to make equivalent fractions" }] : []);
+  if (form === "den") {
     return { q: `${FR(n, d)} = ${n * k}/☐. What goes in the box?`, a: String(d * k),
       visual: { kind: "fracBars", rows: [[d, n], [d * k, n * k]], reveals: true },
       steps: [
         { say: `The top changed from ${n} to ${n * k}: that's × ${k}.`, why: "Find what the top was multiplied by.", ask: `${n} × what = ${n * k}?`, a: k },
         { say: `Do the same to the bottom: ${d} × ${k} = <b>${d * k}</b>.`, why: "Top and bottom are multiplied by the same number, so the amount stays the same.", a: String(d * k) },
       ],
-      traps: [{ v: d + (n * k - n), msg: "We don't add the same number. Multiply top and bottom by the same number.", parent: "added instead of multiplying to make equivalent fractions" }],
-      methods: [{ t: "I multiplied the top and bottom by the same number", sound: true }, { t: "I looked at the fraction bars", sound: true }, GUESS, NOT_SURE] };
+      traps: addTrap(d + (n * k - n)), methods };
   }
-  const [n, d] = L === 1 ? pick([[1, 2], [1, 3], [1, 4]]) : pick([[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 5]]), k = pick((L === 1 ? [2, 3] : [2, 3, 4]).filter((x) => d * x <= 12));
+  if (form === "down") {
+    return { q: `${FR(n * k, d * k)} = ☐/${d}. What goes in the box?`, a: String(n),
+      visual: { kind: "fracBars", rows: [[d * k, n * k], [d, n]], reveals: true },
+      steps: [
+        { say: `The bottom changed from ${d * k} to ${d}: that's ÷ ${k}.`, why: "The pieces were joined into bigger equal pieces.", ask: `${d * k} ÷ what = ${d}?`, a: k },
+        { say: `Do the same to the top: ${n * k} ÷ ${k} = <b>${n}</b>.`, why: "Same amount, just in bigger pieces.", a: String(n) },
+      ],
+      traps: addTrap(n * k - (d * k - d)).filter((t) => t.v !== n), methods: [{ t: "I divided the top and bottom by the same number", sound: true }, ...methods.slice(1)] };
+  }
   return { q: `${FR(n, d)} = ☐/${d * k}. What goes in the box?`, a: String(n * k),
     visual: { kind: "fracBars", rows: [[d, n], [d * k, n * k]], reveals: true },
     steps: [
       { say: `The bottom changed from ${d} to ${d * k}: that's × ${k}.`, why: "Each part was cut into smaller equal parts.", ask: `${d} × what = ${d * k}?`, a: k },
       { say: `Do the same to the top: ${n} × ${k} = <b>${n * k}</b>.`, why: "Same amount, just cut into more pieces.", a: String(n * k) },
     ],
-    traps: [{ v: n + (d * k - d), msg: "We don't add the same number. Multiply top and bottom by the same number.", parent: "added instead of multiplying to make equivalent fractions" }],
-    methods: [{ t: "I multiplied the top and bottom by the same number", sound: true }, { t: "I looked at the fraction bars", sound: true }, GUESS, NOT_SURE] };
+    traps: addTrap(n + (d * k - d)), methods };
 }
 function compareSame(L = 2) {
   if (L === 3) {

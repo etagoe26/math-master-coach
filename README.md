@@ -20,7 +20,12 @@ Design: `docs/design.md`. Build plan: `docs/plan.md`.
 - **Moving up:** a skill is secured after a Finish question at core level or above, right with no hints and a sound method, on 2 different days.
 - **⭐ Challenge question:** offered after a Finish done alone. It's optional and never counts against the child. Badges reward trying.
 - **Stage 5 stretch skills** once all of Stage 4 is secured: numbers to 100 000, negative numbers, 4-digit adding and subtracting, short division, 2-digit × 2-digit, adding fractions, decimals, and budgets.
+- **📝 Test myself** (its own tab, `js/testme.js`): the child ticks skills (or a whole area), picks 20 to 100 questions in steps of 20, and a mode.
+  - **Learning mode:** hints, a second try and a walk-through, with the level moving with the answers (starting where the lessons have got to).
+  - **Test mode:** one try, no hints, a Skip button, a mix of warm-up, core and challenge questions with no repeats; then the score, time, a score per skill, and every question with the right answer and how to solve it.
+  - Missed questions go to My Mistakes. Tests never change the skill ladder. Every skill can make at least 40 different questions (`js/tests/quiz.test.js` checks it).
 - **Grown-ups area (parent PIN):**
+  - **🔍 Search progress** (`js/search.js`): a date or date range (Today / This week / This month / Last 30 days), a topic or single skill, and "only mistakes". Each day lists its lessons, tests and the first check; tap one to see every question with the answer typed, tries, hints and the correct answer. Days with no practice are shown, and a Share button sends a text summary. Lessons from before this was added show right/wrong per question without the question text.
   - session notes (understood / needed help / one thing to practise at home)
   - a one-week plan after session 1
   - "What class is doing now" topics
