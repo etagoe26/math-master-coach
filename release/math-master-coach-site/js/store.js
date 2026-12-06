@@ -8,7 +8,7 @@ export const today = () => fmtDate(new Date());
 const freshCoach = () => ({ retries: 0, fixed: 0, sound: 0, challenges: 0, badges: {} });
 export const fresh = () => ({
   v: 1, name: "", created: today(), lock: null,
-  settings: { fingerDraws: true, penSeen: false },
+  settings: { fingerDraws: true, penSeen: false, lastBackup: null, persisted: false },
   check: null,          // {date, results:[{area, rung, q, a, given, correct, method, kind}]}
   rungs: {},            // rungId -> {secured, how:"check"|"earned", wins:[dates], level?:1|2|3}
   start: {},            // area -> starting rungId

@@ -10,6 +10,7 @@ import { hasPin, verifyPin, clearPin, pinPad, createPinFlow } from "./lock.js";
 import { installCard, autoOffer } from "./install.js";
 import { testScreens } from "./testme.js";
 import { searchCard, wireSearch } from "./search.js";
+import { backupDue, daysSince } from "./quiz.js";
 import { COACH, FACE, greeting, badgeShelf, checkBadges } from "./coach.js";
 import { saveError, state, save, saveNow, streak, openMistakes, fixMistake, doneSessions, exportBackup, importBackup, resetState, today } from "./store.js";
 
@@ -23,6 +24,8 @@ function setNav(key) {
 }
 
 const { viewTest, startTest } = testScreens({ main, setView, setNav });
+// Progress lives only in this tablet's browser, so backups matter: a reminder after 30 days without one.
+const dueBackup = () => backupDue(state.days.length, state.settings.lastBackup, today());
 
 // ------------------------------------------------------------------ first launch
 function viewWelcome() {
@@ -95,6 +98,7 @@ function viewHome() {
       </div>
       <p class="muted center-text small">About 15 minutes · ${sessions ? `${sessions} session${sessions === 1 ? "" : "s"} done` : "Let's go!"}</p>
     </div>
+    ${dueBackup() ? `<a class="card tile-link backup-note" href="#/grown-ups">\u{1F514} <b>For a grown-up:</b> time to save a backup of ${esc(state.name)}'s progress. Tap here, then <b>Download a backup</b>.</a>` : ""}
     ${mist ? `<a class="card tile-link" href="#/mistakes">\u{1F501} <b>My Mistakes (${mist})</b><span class="muted"> · Fixing them is the fastest way to get better.</span></a>` : ""}
     ${checked ? `<div class="card"><h2>My skills</h2>${ladderView(false)}</div>` : ""}`, "Home");
 }
@@ -239,8 +243,18 @@ function viewGrownUps(sub, id) {
         ${hasPin("child") ? `<button class="btn ghost" id="nocpin">Remove child PIN</button>` : ""}
         <button class="btn ghost" id="ppin">Change parent PIN</button>
       </div>
+      <h3>Backup</h3>
+      <p class="muted">All progress lives only on this tablet. Save a backup now and then, especially before clearing browser data, and copy the file somewhere safe (like Google Drive).</p>
+      ${(() => {
+        const d = daysSince(state.settings.lastBackup, today());
+        const when = d === null ? "never" : d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+        return `<p class="${dueBackup() ? "backup-due" : "muted"}"><b>Last backup:</b> ${when}.${dueBackup() ? " Please save one now." : ""}</p>`;
+      })()}
+      <p class="muted small"><b>Storage:</b> ${state.settings.persisted
+        ? "Chrome keeps Math Master Coach's data even when the tablet is low on space."
+        : "Chrome may clear Math Master Coach's data if the tablet runs low on space. Installing it to the home screen usually fixes this; backups keep it safe either way."}</p>
       <div class="row wrap">
-        <button class="btn" id="exp">⬇️ Download a backup</button>
+        <button class="btn primary" id="exp">⬇️ Download a backup</button>
         <label class="btn ghost">⬆️ Restore from backup<input type="file" id="imp" accept="application/json" hidden></label>
         <a class="btn ghost" href="#/check/again">\u{1F501} Redo the 5-question check</a>
       </div>
@@ -272,6 +286,8 @@ function viewGrownUps(sub, id) {
     a.href = URL.createObjectURL(new Blob([exportBackup()], { type: "application/json" }));
     a.download = `math-master-backup-${today()}.json`;
     a.click();
+    state.settings.lastBackup = today(); saveNow();
+    setTimeout(viewGrownUps, 300); // show "Last backup: today"
   };
   document.getElementById("imp").onchange = async (e) => {
     const f = e.target.files[0];
@@ -352,6 +368,14 @@ window.addEventListener("hashchange", route);
 route();
 autoOffer("Math Master Coach", "mathmaster"); // pops up "Put Math Master Coach on the home screen" when opened in the browser
 window.__mcReady = true;
+
+// Ask Chrome to keep this app's data even when the tablet is low on space: progress lives only here.
+(async () => {
+  try {
+    const ok = (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.());
+    if (!!ok !== state.settings.persisted) { state.settings.persisted = !!ok; save(); }
+  } catch { /* older browsers: backups still work */ }
+})();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !/localhost|127\.0\.0\.1/.test(location.hostname)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
