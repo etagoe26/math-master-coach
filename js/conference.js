@@ -27,6 +27,8 @@ const times = (k) => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 const uniq = (a) => [...new Set(a.filter((x) => x !== undefined && x !== null && x !== ""))];
 const PRONOUN = /\b(she|her|hers|herself|he|him|his|himself)\b/i;
+/** A question for paper: drop on-screen instructions ("Tap the parts…"). */
+const onPaper = (q) => { const t = qText(q, 160), p = t.replace(/[^.?!]*\btap\b[^.?!]*[.?!]?/gi, "").replace(/\s+/g, " ").trim(); return p === t ? t : `${p} (Draw it on paper.)`; };
 const tidy = (x) => x.replace(/([.?!])”\./g, "$1”");
 
 /** How a question was answered. Questions done together with Coach Kofi (part "together") are modelling, not counted. */
@@ -52,7 +54,7 @@ export function answers({ from, to, sessions = [], tests = [] }) {
     if (s.challenge) at("challenge", s.challenge, 999);
   }
   for (const t of tests) {
-    if (!t.done || t.date < from || t.date > to) continue;
+    if (t.date < from || t.date > to) continue; // a Test myself stopped early still counts what was answered
     (t.items || []).forEach((it, k) => out.push({ ...it, part: t.mode === "test" ? "test" : "learn", d: t.date, t0: t.t0 || 0, sid: t.id, k, src: "test" }));
   }
   return out.filter((x) => RUNG[x.rung]).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.t0 - b.t0 || (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : a.k - b.k)));
@@ -91,7 +93,10 @@ export function conferenceReport({ name, from, to, sessions = [], tests = [], ch
   const T = { all: now.length, alone: now.filter((it) => outcome(it) === "alone").length, days: uniq(now.map((it) => it.d)).length };
   const TB = { all: before.length, alone: before.filter((it) => outcome(it) === "alone").length };
   const lessons = sessions.filter((s) => s.done && s.date >= from && s.date <= to);
-  const testsIn = tests.filter((t) => t.done && t.date >= from && t.date <= to);
+  const testsIn = tests.filter((t) => (t.items || []).length && t.date >= from && t.date <= to);
+  const stopped = testsIn.filter((t) => !t.done).length;
+  const checked = check?.date && check.date <= to ? check.results || [] : [];
+  for (const c of checked) seenBefore.add(c.rung);
   const securedNow = Object.entries(rungs).filter(([id, r]) => RUNG[id] && r.secured && (r.wins || [])[1] >= from && r.wins[1] <= to).map(([id]) => RUNG[id]); // wins[1] is the second-day win that secured it
   const stages = uniq(now.map((it) => RUNG[it.rung].stage)).sort();
   const header = `${Who} · Cambridge Primary Stage 4 maths${stages.includes(5) ? " (with Stage 5 stretch skills)" : ""} · Work reviewed ${longDate(from)} to ${longDate(to)}`;
@@ -125,7 +130,7 @@ export function conferenceReport({ name, from, to, sessions = [], tests = [], ch
     })();
     const top = needs[0];
     add("1. What I would tell you at a parent-teacher conference", [
-      P(`${esc(Who)} did ${[lessons.length && n(lessons.length, "lesson"), testsIn.length && n(testsIn.length, "Test myself", "Test myself sessions")].filter(Boolean).join(" and ")} over ${n(T.days, "day")}, answering ${n(T.all, "question")} in practice. ${T.alone} of the ${T.all} were right first time with no hint and no walk-through.`),
+      P(`${esc(Who)} did ${[lessons.length && n(lessons.length, "lesson"), testsIn.length && `${n(testsIn.length, "Test myself", "Test myself sessions")}${stopped ? ` (${stopped === testsIn.length && stopped === 1 ? "stopped early" : `${stopped} stopped early`})` : ""}`].filter(Boolean).join(" and ")} over ${n(T.days, "day")}, answering ${n(T.all, "question")} in practice. ${T.alone} of the ${T.all} were right first time with no hint and no walk-through.`),
       best ? P(`<b>A strength:</b> ${best.secured ? `${esc(Who)} secured <b>${esc(best.label)}</b> in this period: a Finish question right alone, with a sound method, on two different days.` : `${esc(best.label)}: ${best.c.alone} of ${best.n} done alone${best.days > 1 ? ` over ${n(best.days, "day")}` : ""}.`}`) : "",
       P(`<b>What has changed:</b> ${change || "there isn't enough earlier work to compare with yet."}`),
       top ? P(`<b>The priority now:</b> ${esc(top.label)}. ${top.c.missed || top.c.skipped ? [top.c.missed && `${top.c.missed} of ${top.n} ${top.c.missed === 1 ? "wasn't" : "weren't"} right`, top.c.skipped && `${top.c.skipped} of ${top.n} ${top.c.skipped === 1 ? "was" : "were"} skipped`].filter(Boolean).join(", and ") : `${top.n - top.c.alone} of ${top.n} needed a hint, a second try or a walk-through`}. ${esc(AREA_NAMES[top.rung.area])} skills build on each other, so getting this one secure makes the next skills on the ladder easier.`)
@@ -199,8 +204,13 @@ export function conferenceReport({ name, from, to, sessions = [], tests = [], ch
       return `<b>${esc(s.label)}:</b> ${s.c.alone} of ${s.n} alone now, ${p.c.alone} of ${p.n} before${up ? `, and now at the ${LEVEL[Math.max(...s.levels)]} level` : ""}.`;
     });
     const quiet = AREAS.filter((a) => !now.some((it) => RUNG[it.rung].area === a) && ever.some((it) => RUNG[it.rung].area === a)).map((a) => AREA_NAMES[a]);
-    const never = AREAS.filter((a) => !ever.some((it) => RUNG[it.rung].area === a) && !now.some((it) => RUNG[it.rung].area === a)).map((a) => AREA_NAMES[a]);
-    const ladder = AREAS.map((a) => `${AREA_NAMES[a]}: ${LADDERS[a].filter((r) => r.stage !== 5 && rungs[r.id]?.secured).length} of ${LADDERS[a].filter((r) => r.stage !== 5).length}`).join("; ");
+    const untouched = AREAS.filter((a) => !ever.some((it) => RUNG[it.rung].area === a) && !now.some((it) => RUNG[it.rung].area === a));
+    const onlyCheck = untouched.filter((a) => checked.some((c) => c.area === a)).map((a) => AREA_NAMES[a]);
+    const never = untouched.filter((a) => !checked.some((c) => c.area === a)).map((a) => AREA_NAMES[a]);
+    const ladder = AREAS.map((a) => {
+      const st4 = LADDERS[a].filter((r) => r.stage !== 5), got = st4.filter((r) => rungs[r.id]?.secured), placed = got.filter((r) => rungs[r.id].how === "check").length;
+      return `${AREA_NAMES[a]}: ${got.length} of ${st4.length}${placed ? ` (${placed} placed by the first check)` : ""}`;
+    }).join("; ");
     add("5. Progress since the last review", [
       TB.all < 10 ? P(`There are only ${n(TB.all, "recorded question")} in the ${n(len, "day")} before ${longDate(from)}, so there isn't enough to judge progress yet.`)
         : P(`Overall: ${T.alone} of ${T.all} alone now (${pct(T.alone, T.all)}%), ${TB.alone} of ${TB.all} before (${pct(TB.alone, TB.all)}%).`),
@@ -208,6 +218,7 @@ export function conferenceReport({ name, from, to, sessions = [], tests = [], ch
       securedNow.length ? P(`Skills secured in this period: ${securedNow.map((r) => esc(r.name)).join(", ")}.`) : "",
       P(`Stage 4 skills secured so far: ${esc(ladder)}.`),
       quiet.length ? P(`Practised before but not in this period: ${quiet.map(esc).join(", ")}.`) : "",
+      onlyCheck.length ? P(`Only tried in the first check: ${onlyCheck.map(esc).join(", ")}.`) : "",
       never.length ? P(`Not practised yet: ${never.map(esc).join(", ")}.`) : "",
     ]);
   }
@@ -230,7 +241,7 @@ export function conferenceReport({ name, from, to, sessions = [], tests = [], ch
     const nudge = (Q?.steps || []).find((x) => (x.ask || x.say) && !PRONOUN.test(plain(x.ask || x.say)));
     if (r) add("7. How you can help at home", [P(`About 5 to 10 minutes, using things you already have.`), LI([
       act ? `<b>Try this:</b> ${esc(act)}` : "",
-      Q ? `<b>A sample question</b> (new, made up for you): “${esc(qText(Q.q, 160))}” The answer is ${esc(qText(Q.a, 40))}.` : "",
+      Q ? `<b>A sample question</b> (new, made up for you): “${esc(onPaper(Q.q))}” The answer is ${esc(qText(Q.a, 40))}.` : "",
       listen ? `<b>Listen for:</b> an explanation like “${esc(listen.t)}”.` : "",
       `<b>If ${esc(who)} gets stuck:</b> ${nudge ? `“${esc(qText(nudge.ask || nudge.say, 160))}”` : "“What do you already know, and what are you trying to find?”"} Then wait. Silence is fine.`,
     ].filter(Boolean))]);

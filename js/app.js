@@ -222,8 +222,14 @@ function buildReport() {
     <p class="muted small">Built by Math Master Coach from the lessons and tests saved on this tablet. It describes what was recorded; anything marked as a hypothesis still needs checking with ${esc(state.name || "your child")}.</p></div>`;
   wireShare({ report: reportText(r) });
   document.getElementById("r-print").onclick = () => {
+    // Print a copy that sits straight under <body>, so everything else can be display:none (no blank pages).
+    document.getElementById("print-copy")?.remove();
+    const copy = out.querySelector(".report").cloneNode(true);
+    copy.id = "print-copy";
+    copy.querySelector(".no-print")?.remove();
+    document.body.append(copy);
     document.body.classList.add("print-report");
-    window.addEventListener("afterprint", () => document.body.classList.remove("print-report"), { once: true });
+    window.addEventListener("afterprint", () => { document.body.classList.remove("print-report"); copy.remove(); }, { once: true });
     window.print();
   };
 }

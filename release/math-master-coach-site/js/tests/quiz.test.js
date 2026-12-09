@@ -1,7 +1,7 @@
 import { test, eq, ok } from "./harness.js";
 import { check } from "../checker.js";
 import { RUNG } from "../skills.js";
-import { COUNTS, MIN_BANK, spreadTopics, tierMix, buildTest, byTopic, dayList, quickRange, searchDays, lessonQuestions, backupDue, daysSince } from "../quiz.js";
+import { COUNTS, MIN_BANK, spreadTopics, tierMix, buildTest, byTopic, dayList, quickRange, searchDays, lessonQuestions, backupDue, daysSince, answerRecord } from "../quiz.js";
 
 for (const r of Object.values(RUNG)) {
   test(`question bank ${r.id}: at least ${MIN_BANK} different questions`, () => {
@@ -64,4 +64,10 @@ test("backup reminder: 29 days is fine, 30 is due", () => {
   ok(!backupDue(10, "2026-11-07", "2026-12-06"), "29 days");
   ok(backupDue(10, "2026-11-06", "2026-12-06"), "30 days");
   eq(daysSince("2026-12-06", "2026-12-06"), 0);
+});
+test("answerRecord: review answers keep the walk-through, method, slips and level", () => {
+  const r = answerRecord({ correct: false, tries: 2, hints: 1, walked: true, trapParents: ["rounded the wrong way"], method: { t: "I rounded", sound: true }, given: "7" }, { q: "Q?", a: 8 }, { rung: "pv5", part: "review", level: 3 });
+  eq(r, { rung: "pv5", part: "review", level: 3, correct: false, tries: 2, hints: 1, walked: true, trapParents: ["rounded the wrong way"], method: { t: "I rounded", sound: true }, q: "Q?", a: "8", given: "7" });
+  const s = answerRecord({ correct: true }, { q: "Q", a: "A" }, { rung: "pv5" });
+  ok(s.tries === 1 && s.hints === 0 && s.walked === false && s.given === "" && !("method" in s), JSON.stringify(s));
 });
