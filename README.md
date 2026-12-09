@@ -26,6 +26,7 @@ Design: `docs/design.md`. Build plan: `docs/plan.md`.
   - Missed questions go to My Mistakes. Tests never change the skill ladder. Every skill can make at least 40 different questions (`js/tests/quiz.test.js` checks it).
 - **Grown-ups area (parent PIN):**
   - **🔍 Search progress** (`js/search.js`): a date or date range (Today / This week / This month / Last 30 days), a topic or single skill, and "only mistakes". Each day lists its lessons, tests and the first check; tap one to see every question with the answer typed, tries, hints and the correct answer. Days with no practice are shown, and a Share button sends a text summary. Lessons from before this was added show right/wrong per question without the question text.
+  - **📝 Parent-teacher conference report** (`js/conference.js`): pick a date range (the last four weeks to start with) and the app writes a seven-part report from the lessons and Test myself sessions saved on this tablet: what the child does alone, where support is needed (with the app's spotted slip as a hypothesis), progress against the same length of time before, a two-week plan, help at home, and a question to ask. Pure rules, no AI, nothing leaves the tablet; Share, Copy or Print it. It names the child and never guesses at scores, quotes or feelings; thin records give a shorter report.
   - session notes (understood / needed help / one thing to practise at home)
   - a one-week plan after session 1
   - "What class is doing now" topics

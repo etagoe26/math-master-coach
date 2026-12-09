@@ -71,7 +71,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
   // The question, the answer and what was typed are kept too, for the Grown-ups search.
   const qa = (Q, r) => ({ q: String(Q.q), a: String(Q.a), given: String(r.given ?? "") });
   const logItem = (part, r, Q) => {
-    rec.items.push({ rung: main, part, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [], method: r.method || undefined, ...qa(Q, r) });
+    rec.items.push({ rung: main, part, level: lv.level, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [], method: r.method || undefined, ...qa(Q, r) });
     if (r.method?.sound) state.coach.sound++;
     if (r.correct && r.tries === 2) state.coach.retries++;
     save();

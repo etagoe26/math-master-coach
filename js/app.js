@@ -5,6 +5,7 @@ import { askQuestion, bubble } from "./question.js";
 import { runCheck } from "./check5.js";
 import { runSession, todaysSkill } from "./session.js";
 import { sessionNote, weekPlan, niceDate, LEVEL_NAMES } from "./report.js";
+import { conferenceReport, reportText } from "./conference.js";
 import { levelOf } from "./ladder.js";
 import { hasPin, verifyPin, clearPin, pinPad, createPinFlow } from "./lock.js";
 import { installCard, autoOffer } from "./install.js";
@@ -207,6 +208,26 @@ function planHtml(plan) {
     ${shareBtns("plan")}<button class="btn ghost" id="regen">\u{1F504} Make a fresh plan from today</button></div>`;
 }
 
+const addDaysIso = (s, k) => { const d = new Date(`${s}T12:00:00`); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** The conference report, built inside the Grown-ups area only (behind the parent PIN). */
+function buildReport() {
+  const out = document.getElementById("r-out");
+  const from = document.getElementById("r-from").value, to = document.getElementById("r-to").value;
+  if (!from || !to) { out.innerHTML = `<p class="muted">Pick both dates.</p>`; return; }
+  const r = conferenceReport({ name: state.name, from, to, sessions: state.sessions, tests: state.tests || [], check: state.check, rungs: state.rungs });
+  out.innerHTML = `<div class="report">
+    <div class="row wrap no-print">${shareBtns("report")}<button class="btn ghost" id="r-print">\u{1F5A8}\u{FE0F} Print</button></div>
+    <h2>${esc(r.title)}</h2><p class="muted">${esc(r.header)}</p>
+    ${r.sections.map((s) => `<section><h3>${s.h}</h3>${s.html}</section>`).join("")}
+    <p class="muted small">Built by Math Master Coach from the lessons and tests saved on this tablet. It describes what was recorded; anything marked as a hypothesis still needs checking with ${esc(state.name || "your child")}.</p></div>`;
+  wireShare({ report: reportText(r) });
+  document.getElementById("r-print").onclick = () => {
+    document.body.classList.add("print-report");
+    window.addEventListener("afterprint", () => document.body.classList.remove("print-report"), { once: true });
+    window.print();
+  };
+}
+
 function viewGrownUps(sub, id) {
   setNav("grown");
   if (sub === "note") {
@@ -234,6 +255,15 @@ function viewGrownUps(sub, id) {
     ${sessions.length > 1 ? `<div class="card"><h2>All session notes</h2>${sessions.map((s) => `<a class="note-link" href="#/grown-ups/note/${s.id}">${niceDate(s.date)} · ${RUNG[s.main].name} · ${s.mins} min</a>`).join("")}</div>` : ""}
     <div class="card"><h2>Progress</h2>${ladderView(true)}
       ${res.length ? `<h3>First check (${niceDate(state.check.date)})</h3><ul>${res.map((r) => `<li><b>${AREA_NAMES[r.area]}:</b> ${kindText[r.kind]}${r.method ? ` · chose "${esc(r.method.t)}"` : ""} · answered <code>${esc(r.given || "—")}</code> (answer ${fmt(r.a)})</li>`).join("")}</ul>` : ""}</div>
+    <div class="card" id="report"><h2>\u{1F5D2}\u{FE0F} Parent-teacher conference report</h2>
+      <p class="muted small">A written review of ${esc(state.name)}'s recorded work, built on this tablet from the saved lessons and tests: what ${esc(state.name)} can do alone, where support is needed, and what to work on next. Nothing leaves the tablet. It covers the dates you choose (the last four weeks to start with) and compares them with the same length of time just before.</p>
+      <div class="search-grid">
+        <label class="field">From <input type="date" id="r-from" value="${addDaysIso(today(), -27)}" max="${today()}"></label>
+        <label class="field">To <input type="date" id="r-to" value="${today()}" max="${today()}"></label>
+      </div>
+      <div class="row wrap"><button class="btn primary" id="r-go">\u{1F5D2}\u{FE0F} Build the report</button></div>
+      <div id="r-out" aria-live="polite"></div>
+    </div>
     ${state.drawings.length ? `<div class="card"><h2>Drawings from the check and Finish questions</h2><div class="drawings" id="drw"></div></div>` : ""}
     ${installCard("Math Master Coach")}
     <div class="card"><h2>Settings</h2>
@@ -260,6 +290,7 @@ function viewGrownUps(sub, id) {
       </div>
       <button class="btn danger" id="reset">Erase all progress</button>
     </div>`, "Grown-ups");
+  document.getElementById("r-go").onclick = buildReport;
 
   const texts = {};
   if (sessions.length) texts[sessions[0].id] = sessionNote(sessions[0], { name: state.name }).text;

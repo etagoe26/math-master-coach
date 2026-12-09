@@ -11,7 +11,7 @@
 </script>
 <script type="module">
   import { report } from "./js/tests/harness.js";
-  const FILES = ["checker", "skills", "ladder", "report", "store", "review", "quiz"];
+  const FILES = ["checker", "skills", "ladder", "report", "store", "review", "quiz", "conference"];
   for (const f of FILES) await import(`./js/tests/${f}.test.js`);
   report();
 </script>
