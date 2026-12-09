@@ -152,3 +152,33 @@ test("conference fix: one skipped or missed question reads as singular", () => {
   const s = conferenceReport({ name: "Ama", from: "2026-12-01", to: "2026-12-14", tests: [t] }).sections[0].text;
   ok(/2 of 3 weren't right, and 1 of 3 was skipped/.test(s), s);
 });
+
+// Deferred minors (v7)
+test("conference v7: home sample questions don't ask to tap on paper", () => {
+  for (let i = 0; i < 25; i++) {
+    const r = one([Q("fr3", { correct: false, given: "1" }), Q("fr3", { correct: false, given: "9" })]);
+    const h = r.sections.find((x) => x.h.startsWith("7.")).text;
+    ok(!/\btap\b/i.test(h.replace(/Try this:[^\n]*/, "")), h);
+  }
+});
+test("conference v7: a Test myself stopped early still counts what was answered", () => {
+  const t = { id: "t", date: "2026-12-03", t0: 5, mode: "test", done: false, items: [Q("pv4"), Q("pv4", { correct: false, given: "1" })] };
+  eq(answers({ from: "2026-12-01", to: "2026-12-14", tests: [t] }).length, 2);
+  const s = conferenceReport({ name: "Ama", from: "2026-12-01", to: "2026-12-14", tests: [t, { ...t, id: "u", items: [] }] }).sections[0].text;
+  ok(/1 Test myself \(stopped early\)/.test(s), s);
+});
+test("conference v7: the first check counts as having seen a skill and an area", () => {
+  const check = { date: "2026-11-20", results: [{ area: "md", rung: "md2", q: "q", a: "a", given: "a", correct: true, kind: "secure" }] };
+  const sess = [lesson("a", "2026-12-02", "md2", [Q("md2"), Q("md2"), Q("md2")])];
+  const r = conferenceReport({ name: "Ama", from: "2026-12-01", to: "2026-12-14", sessions: sess, check });
+  ok(!/New:/.test(r.sections[1].text), r.sections[1].text);
+  const r2 = conferenceReport({ name: "Ama", from: "2026-12-01", to: "2026-12-14", sessions: [lesson("a", "2026-12-02", "pv3", [Q("pv3")])], check });
+  const p = r2.sections.find((x) => x.h.startsWith("5.")).text;
+  ok(/Only tried in the first check: Multiplying and dividing/.test(p) && !/Not practised yet:[^\n]*Multiplying/.test(p), p);
+});
+test("conference v7: skills placed by the first check are shown apart from ones secured in lessons", () => {
+  const r = conferenceReport({ name: "Ama", from: "2026-12-01", to: "2026-12-14", sessions: [lesson("a", "2026-12-02", "pv3", [Q("pv3")])],
+    rungs: { pv1: { secured: true, how: "check", wins: [] }, pv2: { secured: true, how: "check", wins: [] }, pv3: { secured: true, how: "earned", wins: ["2026-11-02", "2026-11-04"] } } });
+  const p = r.sections.find((x) => x.h.startsWith("5.")).text;
+  ok(/Place value: 3 of 6 \(2 placed by the first check\)/.test(p), p);
+});

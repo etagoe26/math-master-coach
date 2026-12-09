@@ -3,6 +3,7 @@ import { RUNG, LADDERS } from "./skills.js";
 import { nextMainSkill, reviewPicks, strongestArea, recordFinish, recordMissRun, levelOf, nextLevel, reviewLevel, afterReview, challengeFor } from "./ladder.js";
 import { askQuestion, worked, together, strip, bubble } from "./question.js";
 import { weekPlan } from "./report.js";
+import { answerRecord } from "./quiz.js";
 import { state, save, saveNow, today, markDay, recordMistake, fixMistake, openMistakes, doneSessions, saveDrawing } from "./store.js";
 import { say, checkBadges, FACE } from "./coach.js";
 
@@ -71,7 +72,7 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
   // The question, the answer and what was typed are kept too, for the Grown-ups search.
   const qa = (Q, r) => ({ q: String(Q.q), a: String(Q.a), given: String(r.given ?? "") });
   const logItem = (part, r, Q) => {
-    rec.items.push({ rung: main, part, level: lv.level, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [], method: r.method || undefined, ...qa(Q, r) });
+    rec.items.push(answerRecord(r, Q, { rung: main, part, level: lv.level }));
     if (r.method?.sound) state.coach.sound++;
     if (r.correct && r.tries === 2) state.coach.retries++;
     save();
@@ -95,10 +96,11 @@ export async function runSession(host, { firstAfterCheck = false } = {}, onDone)
       const m = p.kind === "mistake" ? state.mistakes[p.key] : null;
       const rr = m ? null : state.rungs[p.id];
       // The very first session opens at core level, so it starts with a win (design §5.2).
-      const Q = m || RUNG[p.id].gen(rr?.secured ? (isFirst ? 2 : reviewLevel(rr)) : levelOf(state.rungs, p.id));
+      const L = m ? undefined : rr?.secured ? (isFirst ? 2 : reviewLevel(rr)) : levelOf(state.rungs, p.id);
+      const Q = m || RUNG[p.id].gen(L);
       const rid = m ? m.rung : p.id;
       const r = await askQuestion(host, Q, { mode: "review", eyebrow: `Quick review ${i + 1} of ${picks.length}`, top: top(0) + (i === 0 ? bubble("Let's warm up with a few you've seen before.") : "") });
-      rec.review.push({ rung: rid, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, ...qa(Q, r) });
+      rec.review.push(answerRecord(r, Q, { rung: rid, level: L }));
       if (m && r.correct) fixMistake(m.key);
       if (!m && !r.correct) recordMistake(rid, Q, r.given);
       if (rr?.secured && !isFirst) rr.level = afterReview(rr, r.correct);

@@ -121,3 +121,10 @@ export function backupDue(daysPractised, lastBackup, today) {
   const d = daysSince(lastBackup, today);
   return daysPractised >= 3 && (d === null || d >= 30);
 }
+
+/** How one answer is saved in a lesson (state.sessions[].items / .review), for the Grown-ups search and the conference report. */
+export function answerRecord(r, Q, base = {}) {
+  const out = { ...base, correct: r.correct, tries: r.tries ?? 1, hints: r.hints || 0, walked: !!r.walked, trapParents: r.trapParents || [] };
+  if (r.method) out.method = r.method;
+  return { ...out, q: String(Q.q), a: String(Q.a), given: String(r.given ?? "") };
+}

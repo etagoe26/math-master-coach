@@ -421,12 +421,13 @@ body.locked .install-banner { bottom: calc(16px + env(safe-area-inset-bottom)); 
 .backup-note { border: 2px solid #f0c36d; background: #fffaf0; }
 
 /* Conference report (Grown-ups area) */
+#print-copy { display: none; }
+body.print-report #print-copy { display: block; }
 .report { margin-top: 14px; border-top: 2px solid var(--line); padding-top: 10px; }
 .report h3 { margin: 20px 0 6px; } .report h4 { margin: 14px 0 4px; }
 .report ul { padding-left: 22px; } .report li { margin: 6px 0; line-height: 1.5; }
 @media print {
-  body.print-report * { visibility: hidden; }
-  body.print-report .report, body.print-report .report * { visibility: visible; }
-  body.print-report .report { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+  body.print-report > :not(#print-copy) { display: none !important; }
+  body.print-report #print-copy { margin: 0; border: 0; padding: 0; }
   body.print-report .no-print { display: none !important; }
 }
